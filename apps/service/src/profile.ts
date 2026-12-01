@@ -80,10 +80,15 @@ export interface SceneRoute {
   readonly path: string
   /** The largest JSON body it accepts, when the default 1 MB is not enough, as for an upload. */
   readonly maxBodyBytes?: number
-  readonly handle: (
-    context: SceneRouteContext,
-  ) => Readonly<Record<string, unknown>> | Promise<Readonly<Record<string, unknown>>>
+  /**
+   * A JSON answer, or a `Response` the scene writes itself. A scene uses the latter for a stream, such as
+   * `text/event-stream`, where the service cannot wait for one JSON object.
+   */
+  readonly handle: (context: SceneRouteContext) => SceneRouteAnswer | Promise<SceneRouteAnswer>
 }
+
+/** What a scene route answers: a JSON object the service wraps, or a response it sends as written. */
+export type SceneRouteAnswer = Readonly<Record<string, unknown>> | Response
 
 /** Throws unless every route has a path that starts with `/` and no two share a method and path. */
 export function assertSceneRoutes(routes: readonly SceneRoute[]): void {
