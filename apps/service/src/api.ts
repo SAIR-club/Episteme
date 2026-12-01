@@ -871,6 +871,7 @@ export function createApiApp(context: ApiContext): Hono<ApiEnv> {
         body,
         query,
       })
+      if (answer instanceof Response) return answer
       return json(200, { ...at(session), ...answer })
     })
   }
