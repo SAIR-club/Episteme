@@ -127,6 +127,20 @@ const ROUTES: readonly SceneRoute[] = [
       throw new SessionRefusal('scene_says_no', 'this scene refuses')
     },
   },
+  {
+    method: 'POST',
+    path: '/stream',
+    handle: () =>
+      new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(new TextEncoder().encode('data: hello\n\n'))
+            controller.close()
+          },
+        }),
+        { headers: { 'content-type': 'text/event-stream' } },
+      ),
+  },
 ]
 
 function debateProfile(overrides: Partial<SceneProfile> = {}): SceneProfile {
@@ -268,6 +282,20 @@ describe('scene REST routes', () => {
 
     const echoed = await api('/scene/debate/echo', { hello: 'world' })
     expect(echoed.body).toMatchObject({ echoed: { hello: 'world' } })
+  })
+
+  it('sends a response a scene writes itself, without wrapping it as JSON', async () => {
+    const streamed = await fetch(`${service.apiUrl}/scene/debate/stream`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${service.humanToken ?? ''}`,
+      },
+      body: '{}',
+    })
+    expect(streamed.status).toBe(200)
+    expect(streamed.headers.get('content-type')).toContain('text/event-stream')
+    expect(await streamed.text()).toBe('data: hello\n\n')
   })
 
   it('answer a refusal with 422 and an unknown path with 404', async () => {
