@@ -146,7 +146,8 @@ relevant thing there is. It exists mainly to make the ordering total.
 
 **Recency is never a reason on its own.** A node whose only contribution is recency has nothing to do with the
 question and is not reported. Without that rule, an unrelated question returned a claim scoring exactly the
-minimum floor, on recency alone.
+minimum floor, on recency alone. A signal that scored zero does not count as another reason, so a node that only
+recency and zero-valued signals touched is left out too.
 
 ## Hybrid scoring
 

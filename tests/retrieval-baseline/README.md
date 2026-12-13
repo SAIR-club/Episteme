@@ -25,7 +25,7 @@ The four no-answer queries report empty responses and total results separately.
 
 | Warm latency samples | p50 | p95 | Empty no-answer responses | Results across no-answer queries |
 | ---: | ---: | ---: | ---: | ---: |
-| 555 | 3.283 ms | 3.955 ms | 0/4 | 9 |
+| 555 | 3.283 ms | 3.955 ms | 3/4 | 5 |
 
 Query terms split Chinese runs into overlapping two-character windows, so a
 Chinese question matches a node that shares a word with it rather than only one
@@ -40,9 +40,10 @@ node: they share no word with the node in either language, and only a model
 that knows the meaning could connect them. The compound-index paraphrase still
 finds only the related general index node. Two-character Chinese is the next
 weakest group. `日志` misses WAL and recovery, and `过期` misses DNS TTL and
-HTTP caching, because their nodes say it only in English. Each no-answer query
-returns the newest node, and the iPhone query returns five additional
-irrelevant nodes. The fixed-frequencies query reaches positional encoding at
+HTTP caching, because their nodes say it only in English. Three of the four
+no-answer queries now return nothing; the iPhone query still returns five
+irrelevant nodes. They used to bring back the newest node every time, because a
+signal that scored zero still counted as a reason besides recency. The fixed-frequencies query reaches positional encoding at
 rank 2 through its edge to the sinusoidal encoding claim.
 
 Latency was last measured on a slower machine than the first baseline

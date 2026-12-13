@@ -68,8 +68,8 @@
   },
   "noAnswer": {
     "queryCount": 4,
-    "emptyCount": 0,
-    "returnedCount": 9
+    "emptyCount": 3,
+    "returnedCount": 5
   },
   "latency": {
     "sampleCount": 555,
