@@ -103,6 +103,11 @@ and an unrelated question peaks at `0.14`.
 
 The fraction of query terms found in the label, tags and id, with a label hit weighted double. Measured by the
 same `matchedTermsIn` Core's lexical retriever uses, because two definitions of "does this match" would drift.
+Chinese has no spaces, so `termsOf` turns a CJK run into its overlapping two-character windows, dropping
+the ones that are stop words: `模型为什么要在训练时限制参数` shares `训练` with a node tagged `训练` instead of
+arriving as one term that only a verbatim label could contain. Bigrams need no dictionary and are what an FTS5
+index over pre-split text would match on. Weighting the matched terms by idf or BM25 was measured against
+`tests/retrieval-baseline/` and changed no ranking metric there, so the value stays the plain fraction.
 Lexical matching is a **prefilter only when no semantic signal will run** — with embeddings it would discard
 the wordless-but-relevant candidates that embeddings exist to find.
 

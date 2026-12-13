@@ -1,5 +1,9 @@
-import { isStopWord } from '../retrieval/index.js'
+import { CHINESE_STOP_WORDS, isStopWord } from '../retrieval/index.js'
 import type { EmbeddingAdapter, Vector } from './index.js'
+
+// Re-exported where it has always been importable from; the list now lives beside the English stop list,
+// because query terms need it too and one list is one definition of what carries no signal.
+export { CHINESE_STOP_WORDS }
 
 /**
  * A deterministic embedding adapter for tests and offline demos.
@@ -236,57 +240,6 @@ export const CHINESE_TERMS: Readonly<Record<string, readonly string[]>> = {
 export function retrievalTokens(text: string): readonly string[] {
   return lexiconTokens(text).filter((token) => !isStopWord(token) && !CHINESE_STOP_WORDS.has(token))
 }
-
-/**
- * Chinese words that carry no retrieval signal.
- *
- * Chinese has no spaces, so a question arrives as segmented words and the particles survive segmentation —
- * `的`, `是`, `在` would otherwise become match terms exactly as `"the"` and `"in"` did for English.
- */
-export const CHINESE_STOP_WORDS: ReadonlySet<string> = new Set([
-  '的',
-  '了',
-  '是',
-  '在',
-  '和',
-  '与',
-  '就',
-  '都',
-  '也',
-  '还',
-  '很',
-  '会',
-  '能',
-  '要',
-  '把',
-  '被',
-  '让',
-  '给',
-  '对',
-  '为',
-  '以',
-  '及',
-  '或',
-  '而',
-  '之',
-  '它',
-  '他',
-  '我',
-  '你',
-  '这',
-  '那',
-  '哪',
-  '什么',
-  '怎么',
-  '如何',
-  '多少',
-  '一个',
-  '一下',
-  '到底',
-  '其实',
-  '可以',
-  '是否',
-])
 
 /**
  * Splits text into tokens, segmenting CJK runs against the Chinese lexicon by longest match.

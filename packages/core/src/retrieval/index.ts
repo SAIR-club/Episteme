@@ -127,17 +127,93 @@ const STOP_WORDS = new Set([
  * de-duplicated while keeping first-seen order so the result is stable. Simple on purpose:
  * a stemmer or a model would make the retrieval harder to explain, and explaining *why* a
  * prior understanding surfaced is the whole point of this layer.
+ *
+ * Chinese and Japanese have no spaces, so a CJK run becomes its overlapping two-character
+ * windows instead of one term. Without that, a whole question arrived as a single term and
+ * could only match a label that contained it verbatim: `模型为什么要在训练时限制参数更新幅度`
+ * never reached a node tagged `训练`. Bigrams are the segmentation that needs no dictionary,
+ * and the one an FTS5 index over pre-split text would use. A window that is a stop word, or
+ * that contains a one-character particle such as `的`, is not a word and is dropped; a lone
+ * character is dropped as a lone Latin letter is.
  */
 export function termsOf(text: string): readonly string[] {
   const seen = new Set<string>()
   const terms: string[] = []
+  const add = (term: string): void => {
+    if (seen.has(term)) return
+    seen.add(term)
+    terms.push(term)
+  }
   for (const raw of text.toLowerCase().split(/[^\p{L}\p{N}]+/u)) {
-    if (raw.length < 2 || STOP_WORDS.has(raw) || seen.has(raw)) continue
-    seen.add(raw)
-    terms.push(raw)
+    for (const part of raw.split(CJK_RUN)) {
+      if (part === '') continue
+      if (CJK_RUN.test(part)) {
+        for (let index = 0; index + 2 <= part.length; index += 1) {
+          const bigram = part.slice(index, index + 2)
+          if (!CHINESE_STOP_WORDS.has(bigram)) add(bigram)
+        }
+        continue
+      }
+      if (part.length < 2 || STOP_WORDS.has(part)) continue
+      add(part)
+    }
   }
   return terms
 }
+
+/** A run of CJK characters (ideographs and kana), the same ranges the deterministic lexicon segments. */
+const CJK_RUN = /([\u3400-\u9fff\u3040-\u30ff]+)/u
+
+/**
+ * Chinese words that carry no retrieval signal.
+ *
+ * Chinese has no spaces, so a question arrives as segmented words and the particles survive segmentation —
+ * `的`, `是`, `在` would otherwise become match terms exactly as `"the"` and `"in"` did for English.
+ */
+export const CHINESE_STOP_WORDS: ReadonlySet<string> = new Set([
+  '的',
+  '了',
+  '是',
+  '在',
+  '和',
+  '与',
+  '就',
+  '都',
+  '也',
+  '还',
+  '很',
+  '会',
+  '能',
+  '要',
+  '把',
+  '被',
+  '让',
+  '给',
+  '对',
+  '为',
+  '以',
+  '及',
+  '或',
+  '而',
+  '之',
+  '它',
+  '他',
+  '我',
+  '你',
+  '这',
+  '那',
+  '哪',
+  '什么',
+  '怎么',
+  '如何',
+  '多少',
+  '一个',
+  '一下',
+  '到底',
+  '其实',
+  '可以',
+  '是否',
+])
 
 /**
  * Retrieves the part of the graph relevant to a query.

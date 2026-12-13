@@ -16,24 +16,38 @@ The four no-answer queries report empty responses and total results separately.
 
 | Query group | Queries | Recall@1 | Recall@3 | Recall@5 | Recall@10 | MRR | nDCG@10 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| All answerable | 33 | 0.475 | 0.750 | 0.773 | 0.773 | 0.768 | 0.732 |
+| All answerable | 33 | 0.490 | 0.780 | 0.803 | 0.803 | 0.783 | 0.758 |
 | Direct | 8 | 0.729 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 |
 | Two-character Chinese | 7 | 0.512 | 0.643 | 0.714 | 0.714 | 0.714 | 0.662 |
-| Paraphrase | 8 | 0.188 | 0.313 | 0.313 | 0.313 | 0.292 | 0.267 |
-| Mixed Chinese/English | 7 | 0.464 | 0.964 | 1.000 | 1.000 | 1.000 | 0.971 |
+| Paraphrase | 8 | 0.313 | 0.438 | 0.438 | 0.438 | 0.417 | 0.392 |
+| Mixed Chinese/English | 7 | 0.393 | 0.964 | 1.000 | 1.000 | 0.929 | 0.951 |
 | Graph neighbour | 3 | 0.500 | 1.000 | 1.000 | 1.000 | 1.000 | 0.864 |
 
 | Warm latency samples | p50 | p95 | Empty no-answer responses | Results across no-answer queries |
 | ---: | ---: | ---: | ---: | ---: |
-| 555 | 0.995 ms | 1.441 ms | 0/4 | 9 |
+| 555 | 3.283 ms | 3.955 ms | 0/4 | 9 |
 
-Paraphrases are the weakest group. Five of eight retrieve no relevant node,
-and the compound-index paraphrase finds only the related general index node.
-Two-character Chinese is the next weakest group. `日志` misses WAL and recovery,
-and `过期` misses DNS TTL and HTTP caching. Each no-answer query returns the
-newest node, and the iPhone query returns five additional
+Query terms split Chinese runs into overlapping two-character windows, so a
+Chinese question matches a node that shares a word with it rather than only one
+that contains the whole question. That is what lets the parameter-update
+paraphrase reach gradient clipping through its `训练` tag, and it lifted
+paraphrases from 0.313 to 0.438 Recall@10. The same matching moved one mixed
+query the other way: `DNS 缓存多久才过期？` now shares `缓存` with the HTTP cache
+node, which ranks first, ahead of the DNS TTL claim at rank 2.
+
+Paraphrases are still the weakest group. Four of eight retrieve no relevant
+node: they share no word with the node in either language, and only a model
+that knows the meaning could connect them. The compound-index paraphrase still
+finds only the related general index node. Two-character Chinese is the next
+weakest group. `日志` misses WAL and recovery, and `过期` misses DNS TTL and
+HTTP caching, because their nodes say it only in English. Each no-answer query
+returns the newest node, and the iPhone query returns five additional
 irrelevant nodes. The fixed-frequencies query reaches positional encoding at
 rank 2 through its edge to the sinusoidal encoding claim.
+
+Latency was last measured on a slower machine than the first baseline
+(0.995 ms p50 and 1.441 ms p95 there); before and after the bigram change it
+measured the same within noise on that machine.
 
 ## Regenerate
 
