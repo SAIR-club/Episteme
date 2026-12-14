@@ -465,7 +465,13 @@ async function scoreSemantically(
 
     const score = contributions.reduce((total, entry) => total + entry.contribution, 0)
 
-    if (text !== '' && contributions.every((entry) => entry.signal === 'recency')) continue
+    // A signal that scored nothing is not a reason either, so a node no other signal found stays out.
+    if (
+      text !== '' &&
+      contributions.every((entry) => entry.signal === 'recency' || entry.value === 0)
+    ) {
+      continue
+    }
     if (score < (query.minScore ?? DEFAULT_MIN_SCORE)) continue
 
     scored.push({ node, score, contributions, matchedTerms, origin })

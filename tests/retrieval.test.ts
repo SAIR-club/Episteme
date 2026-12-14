@@ -73,6 +73,13 @@ describe('deterministic retrieval', () => {
     expect(termsOf('a I of and the')).toEqual([])
   })
 
+  it('splits Chinese runs into overlapping two-character terms', () => {
+    // A whole question as one term could only match a label containing it verbatim.
+    expect(termsOf('训练时限制参数')).toEqual(['训练', '练时', '时限', '限制', '制参', '参数'])
+    // Latin and CJK in one token are separated; stop-word windows and lone characters are dropped.
+    expect(termsOf('SQLite数据 怎么 的')).toEqual(['sqlite', '数据'])
+  })
+
   it('finds nodes by label and by tag, and explains which term matched', () => {
     const context = createFixture()
     seed(context)
