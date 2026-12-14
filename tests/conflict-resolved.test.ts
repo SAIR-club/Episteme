@@ -66,3 +66,35 @@ describe('a resolved conflict', () => {
     expect((await session.recallSummary(QUESTION)).entries[0]?.openConflict).toBeUndefined()
   })
 })
+
+describe('a conflict an agent proposes', () => {
+  const agent = { proposedBy: 'actor_agent_test', rationale: 'they said two things that disagree' }
+
+  it('may be raised as suspected or open', async () => {
+    const node = await session.addNode({ label: 'Attention is order-blind', kind: 'claim' })
+    for (const level of ['suspected', 'open']) {
+      const outcome = await session.propose(
+        { kind: 'state', target: node.nodeId, dimension: 'conflict', level },
+        agent,
+      )
+      expect(outcome.ok).toBe(true)
+    }
+  })
+
+  it('is refused when it would settle or deny the conflict, while the person may still record either', async () => {
+    const node = await session.addNode({ label: 'Attention is order-blind', kind: 'claim' })
+    for (const level of ['resolved', 'none']) {
+      const outcome = await session.propose(
+        { kind: 'state', target: node.nodeId, dimension: 'conflict', level },
+        agent,
+      )
+      expect(outcome).toMatchObject({ ok: false, refusal: { code: 'conflict_not_suggestible' } })
+    }
+    expect(session.pendingSuggestions()).toEqual([])
+
+    await session.record(node.nodeId, { conflict: 'open' })
+    await session.record(node.nodeId, { conflict: 'resolved' })
+    await session.record(node.nodeId, { conflict: 'none' })
+    expect(session.progress().withOpenConflict).toBe(0)
+  })
+})

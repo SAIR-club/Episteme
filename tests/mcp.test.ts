@@ -90,6 +90,39 @@ describe('recall', () => {
   })
 })
 
+describe('a recorded conflict in recall', () => {
+  const question = '为什么 Transformer 必须被告知序列顺序？'
+  async function recordConflict(level: string): Promise<void> {
+    await fetch(`${server.url}/api/v1/record`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${server.humanToken ?? ''}`,
+      },
+      body: JSON.stringify({ target: 'q_why_order', dimensions: { conflict: level } }),
+    })
+  }
+
+  it('names an open conflict and a suspected one, and builds on neither', async () => {
+    await recordConflict('open')
+    expect((await call('recall', { question })).content?.[0]?.text).toContain(
+      'OPEN CONFLICT: do not build on it',
+    )
+    await recordConflict('suspected')
+    expect((await call('recall', { question })).content?.[0]?.text).toContain(
+      'SUSPECTED CONFLICT: do not build on it until the person has looked at it',
+    )
+  })
+
+  it('reads a resolved conflict as no conflict', async () => {
+    await recordConflict('open')
+    await recordConflict('resolved')
+    const text = (await call('recall', { question })).content?.[0]?.text ?? ''
+    expect(text).toContain('conflict=resolved')
+    expect(text).not.toContain('CONFLICT:')
+  })
+})
+
 describe('propose', () => {
   it('keeps a proposal pending, attributed to the agent, without changing anything', async () => {
     const before = await events()
@@ -121,6 +154,41 @@ describe('propose', () => {
     })
     expect(refused.isError).toBe(true)
     expect(refused.structuredContent).toMatchObject({ status: 'refused', code: 'unknown_node' })
+  })
+
+  it('refuses a conflict the agent would settle or deny, and offers only the levels it may raise', async () => {
+    for (const level of ['resolved', 'none']) {
+      const refused = await call('propose', {
+        kind: 'state',
+        target: 'q_why_order',
+        dimension: 'conflict',
+        level,
+        rationale: 'they reconciled the two readings',
+      })
+      expect(refused.isError).toBe(true)
+      expect(refused.structuredContent).toMatchObject({
+        status: 'refused',
+        code: 'conflict_not_suggestible',
+      })
+    }
+    const raised = await call('propose', {
+      kind: 'state',
+      target: 'q_why_order',
+      dimension: 'conflict',
+      level: 'suspected',
+      rationale: 'two of their answers disagree',
+    })
+    expect(raised.structuredContent?.['status']).toBe('pending')
+
+    const { body } = await rpc('tools/list')
+    const tools = (
+      body['result'] as {
+        tools: { name: string; inputSchema: { properties: { level: { description: string } } } }[]
+      }
+    ).tools
+    expect(
+      tools.find((tool) => tool.name === 'propose')?.inputSchema.properties.level.description,
+    ).toContain("conflict: suspected | open (settling or denying a conflict is the person's act)")
   })
 
   it('says which fields a kind of proposal is missing', async () => {

@@ -3119,7 +3119,21 @@ export class CognitiveSession {
         message: 'only an agent proposes; the human records their own understanding directly',
       }
     }
-    return this.#contentRefusalOf(proposal)
+    const refusal = this.#contentRefusalOf(proposal)
+    if (refusal !== undefined) return refusal
+    // An agent may raise a conflict, never settle or deny one (ADR 0011). Checked here and not in the content
+    // check, so the person's own modification of a draft may still set any level, as `record()` may.
+    if (
+      proposal.kind === 'state' &&
+      proposal.dimension === DIMENSION.conflict &&
+      !isOpenConflict(proposal.level)
+    ) {
+      return {
+        code: 'conflict_not_suggestible',
+        message: `an agent may suggest a conflict only as suspected or open; "${proposal.level}" settles or denies it, which is the person's act`,
+      }
+    }
+    return undefined
   }
 
   /**
