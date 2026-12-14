@@ -1,6 +1,7 @@
 {
   "name": "episteme",
   "version": "0.1.0",
+  "license": "Apache-2.0",
   "private": true,
   "description": "Episteme turns inquiry into persistent, evolving understanding.",
   "type": "module",

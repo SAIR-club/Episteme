@@ -1,6 +1,7 @@
 {
   "name": "@episteme/hypothesis",
   "version": "0.1.0",
+  "license": "Apache-2.0",
   "private": true,
   "type": "module",
   "description": "A minimal non-learning scene on Episteme: research hypotheses, weighed and revisited.",

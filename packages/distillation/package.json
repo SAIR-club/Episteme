@@ -1,6 +1,7 @@
 {
   "name": "@episteme/distillation",
   "version": "0.1.0",
+  "license": "Apache-2.0",
   "private": true,
   "type": "module",
   "description": "Distillation: turns learning material into candidate understanding, as suggestions only (ADR 0009).",

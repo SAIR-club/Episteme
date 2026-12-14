@@ -1,6 +1,7 @@
 {
   "name": "@episteme/storage-sqlite",
   "version": "0.1.0",
+  "license": "Apache-2.0",
   "private": true,
   "type": "module",
   "description": "Durable storage for Episteme: one SQLite file per graph (WAL, held exclusively), holding its history and the stores kept with it.",

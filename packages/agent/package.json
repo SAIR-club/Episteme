@@ -1,6 +1,7 @@
 {
   "name": "@episteme/agent",
   "version": "0.1.0",
+  "license": "Apache-2.0",
   "private": true,
   "type": "module",
   "description": "Cognitive agent interface plus a scripted mock. AI suggests; the human confirms.",

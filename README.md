@@ -307,3 +307,7 @@ distributed. TypeScript, a pnpm workspace monorepo, Vitest, ESLint and Prettier.
 The domain model runs and is tested **without a frontend, without an LLM and without a
 database**. That is a design constraint, not an accident: it is what allows the ontology to
 outlive any particular product surface.
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE).

@@ -1,6 +1,7 @@
 {
   "name": "@episteme/epi-format",
   "version": "0.1.0",
+  "license": "Apache-2.0",
   "private": true,
   "type": "module",
   "description": "The .epi knowledge-file container: canonical JSON, section checksums, envelope validation and typed refusals. No dependencies.",
