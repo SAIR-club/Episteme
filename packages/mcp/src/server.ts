@@ -8,6 +8,7 @@ import {
 } from '@modelcontextprotocol/server'
 import { askLearner, canAskLearner, resolveAnswer, type PendingDecisionState } from './confirm.js'
 import {
+  isOpenConflict,
   isRefusal,
   sceneViewOf,
   MAX_HOST_ITEMS,
@@ -138,12 +139,22 @@ function proposeInput(dimensions: readonly RecordableDimension[]) {
       },
       level: {
         type: 'string',
-        description: `state: the proposed level. ${dimensions.map((dimension) => `${dimension.id}: ${dimension.levels.join(' | ')}`).join('; ')}.`,
+        description: `state: the proposed level. ${dimensions.map(suggestibleLevels).join('; ')}.`,
       },
     },
     required: ['kind', 'rationale'],
     additionalProperties: false,
   })
+}
+
+/**
+ * The levels an agent may propose on one dimension. A conflict may be raised (`suspected`, `open`) but never settled
+ * or denied (`resolved`, `none`): that is the person's act (ADR 0011), and `propose` refuses it.
+ */
+function suggestibleLevels(dimension: RecordableDimension): string {
+  if (dimension.id !== 'conflict') return `${dimension.id}: ${dimension.levels.join(' | ')}`
+  const levels = dimension.levels.filter((level) => isOpenConflict(level))
+  return `${dimension.id}: ${levels.join(' | ')} (settling or denying a conflict is the person's act)`
 }
 
 interface DistillInput {
@@ -615,6 +626,16 @@ function proposalFrom(input: ProposeInput): Proposal | string {
   }
 }
 
+/**
+ * How recall names a conflict the person has recorded. Only `open` and `suspected` reach here (`isOpenConflict`);
+ * a `resolved` conflict has been worked through and reads like any other state. Both still stop building on it.
+ */
+function conflictStanding(levels: readonly string[]): string {
+  return levels.includes('open')
+    ? 'OPEN CONFLICT: do not build on it'
+    : 'SUSPECTED CONFLICT: do not build on it until the person has looked at it'
+}
+
 function describeRecall(recalled: RecallResult): string {
   if (recalled.known.length === 0 && recalled.ranked.length === 0) {
     const nothing =
@@ -633,7 +654,7 @@ function describeRecall(recalled: RecallResult): string {
       const levels = entry.dimensions.map((dimension) => `${dimension.id}=${dimension.level}`)
       const standing =
         entry.openConflicts.length > 0
-          ? 'OPEN CONFLICT: do not build on it'
+          ? conflictStanding(entry.openConflicts)
           : entry.settled
             ? 'settled: build on it'
             : 'not settled'
@@ -866,7 +887,7 @@ function describeSummary(summary: RecallSummary): string {
   const lines = summary.entries.map(
     (entry) =>
       `- ${entry.label} [${entry.nodeId}]${entry.kept === true ? ' kept' : ''}${entry.state === undefined ? '' : ` (${entry.state})`}${
-        entry.openConflict === true ? ' — open conflict, do not build on it' : ''
+        entry.openConflict === true ? ' — unresolved conflict, do not build on it' : ''
       }${entry.inScope === true ? ' — in scope' : ''}`,
   )
   if (summary.truncated > 0) lines.push(`${summary.truncated} more left out by the budget.`)

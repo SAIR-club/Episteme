@@ -9,6 +9,10 @@
 - **存储只用 SQLite**（ADR 0018）：一个图谱就是一个 SQLite 文件，旁边的建议、材料、对话和场景记录也存在这个文件里，不再有 `.jsonl` 文件和 `.lock` 文件。`@episteme/storage-local`（JSONL）已删除，`graph import` / `graph export` 一并删除；旧的 JSONL 图谱不能再打开，也没有导入工具。默认图谱改为 `~/.episteme/learn.db`。
 - **需要 Node 22 或更高版本**：Node 20 已于 2026 年 4 月停止维护；SQLite 驱动升级到 `better-sqlite3` 13。
 
+### 修复
+
+- **Agent 不能结束或否认冲突**：MCP `propose` 拒绝把 `conflict` 提为 `resolved` 或 `none`（错误码 `conflict_not_suggestible`），Agent 只能提出 `suspected` 或 `open`；学习者自己记录时仍可设任意级别。标记为 `resolved` 的冲突不再在 recall、reflect 和进度里算作冲突；recall 把 `open` 写作 OPEN CONFLICT，把 `suspected` 写作 SUSPECTED CONFLICT（#23）。
+
 ## [0.1.0] - 2026-10-09
 
 **First Real Learning Loop**，第一个开发预览版（Developer Preview），不是面向普通用户的稳定版本。发布说明见 [docs/releases/v0.1.0.md](docs/releases/v0.1.0.md)。
