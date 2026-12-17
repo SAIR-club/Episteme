@@ -15,3 +15,4 @@ it came from.
 | date | topic | source | related decisions |
 | ---- | ----- | ------ | ----------------- |
 | 2026-11-18 | `.epi` native knowledge format (v2) | [raw/2026-11-18-epi-native-format.md](raw/2026-11-18-epi-native-format.md) | design draft |
+| 2026-12-13 | Understanding base: shared vocabulary, checks, withdrawn grounds | [raw/2026-12-13-understanding-base.md](raw/2026-12-13-understanding-base.md) | proposal |
